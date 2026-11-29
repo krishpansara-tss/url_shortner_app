@@ -2,7 +2,7 @@ package com.tssconsultancy.url_sortner_app.contollers.v1;
 
 import com.tssconsultancy.url_sortner_app.dtos.users.UserResponseDto;
 import com.tssconsultancy.url_sortner_app.dtos.users.UserUpdateRequestDto;
-import com.tssconsultancy.url_sortner_app.services.implementation.UserServiceImp;
+import com.tssconsultancy.url_sortner_app.services.interfaces.IUserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -16,7 +16,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AdminUserController {
 
-    private final UserServiceImp userService;
+    private final IUserService userService;
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")

@@ -7,8 +7,8 @@ import com.tssconsultancy.url_sortner_app.dtos.urls.UrlRequestDto;
 import com.tssconsultancy.url_sortner_app.dtos.urls.UrlResponseDto;
 import com.tssconsultancy.url_sortner_app.enums.PaymentType;
 import com.tssconsultancy.url_sortner_app.security.UserPrincipal;
-import com.tssconsultancy.url_sortner_app.services.implementation.PaymentServiceImpl;
-import com.tssconsultancy.url_sortner_app.services.implementation.UrlServiceImp;
+import com.tssconsultancy.url_sortner_app.services.interfaces.IPaymentService;
+import com.tssconsultancy.url_sortner_app.services.interfaces.IUrlService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -24,8 +24,8 @@ import java.net.URI;
 @RequestMapping("/api/v1/urls")
 @RequiredArgsConstructor
 public class UrlController {
-    private final UrlServiceImp urlService;
-    private final PaymentServiceImpl paymentService;
+    private final IUrlService urlService;
+    private final IPaymentService paymentService;
 
     @PostMapping
     public ResponseEntity<UrlResponseDto> generateShortUrl(@RequestBody @Valid UrlRequestDto dto,
@@ -101,8 +101,8 @@ public class UrlController {
         return ResponseEntity.noContent().build();
     }
 
-    // TODO: URL RENEW
-    public ResponseEntity<PaymentResponseDto> getUrlStatus(
+    @PostMapping("/{id}/renew")
+    public ResponseEntity<PaymentResponseDto> renewUrl(
             @PathVariable("id") Long urlId,
             @AuthenticationPrincipal UserPrincipal currentUser
     ){

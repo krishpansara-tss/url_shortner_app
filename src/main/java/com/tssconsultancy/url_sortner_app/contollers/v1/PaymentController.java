@@ -3,9 +3,8 @@ package com.tssconsultancy.url_sortner_app.contollers.v1;
 import com.tssconsultancy.url_sortner_app.dtos.PageResponse;
 import com.tssconsultancy.url_sortner_app.dtos.payment.PaymentRequestDto;
 import com.tssconsultancy.url_sortner_app.dtos.payment.PaymentResponseDto;
-import com.tssconsultancy.url_sortner_app.entities.User;
 import com.tssconsultancy.url_sortner_app.security.UserPrincipal;
-import com.tssconsultancy.url_sortner_app.services.implementation.PaymentServiceImpl;
+import com.tssconsultancy.url_sortner_app.services.interfaces.IPaymentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -18,12 +17,19 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/payments")
 @RequiredArgsConstructor
 public class PaymentController {
-    private final PaymentServiceImpl paymentService;
+    private final IPaymentService paymentService;
 
     @PostMapping
-    public ResponseEntity<PaymentResponseDto> initiatePayment(@RequestBody PaymentRequestDto dto) {
+    public ResponseEntity<PaymentResponseDto> initiatePayment(
+            @RequestBody PaymentRequestDto dto,
+            @AuthenticationPrincipal UserPrincipal currentUser) {
+        if (currentUser == null || currentUser.getId() == null) {
+            throw new RuntimeException("User is not authenticated");
+        }
+        Long userId = currentUser.getId();
+
         PaymentResponseDto response = paymentService.initiatePayment(
-                dto.getUserId(),
+                userId,
                 dto.getUrlId(),
                 dto.getPaymentType()
         );
@@ -52,11 +58,13 @@ public class PaymentController {
 
     @PostMapping("/{id}/process")
     public ResponseEntity<PaymentResponseDto> processPayment(
-            @PathVariable("id") Long paymentId) {
+            @PathVariable("id") Long paymentId,
+            @AuthenticationPrincipal UserPrincipal currentUser) {
 
-        PaymentResponseDto response = paymentService.processPayment(
-                paymentId
-        );
+        if (currentUser == null) {
+            throw new RuntimeException("User is not authenticated");
+        }
+        PaymentResponseDto response = paymentService.processPayment(paymentId, currentUser.getId());
         return ResponseEntity.ok(response);
     }
 

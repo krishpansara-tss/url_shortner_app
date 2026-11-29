@@ -8,7 +8,7 @@ import org.springframework.data.domain.Pageable;
 public interface IPaymentService {
     PaymentResponseDto initiatePayment(Long userId, Long urlId, PaymentType paymentType);
     PaymentResponseDto cancelPayment(Long paymentId, Long userId);
-    PaymentResponseDto processPayment(Long paymentId);
+    PaymentResponseDto processPayment(Long paymentId, Long userId);
     PaymentResponseDto getPaymentById(Long paymentId, Long userId);
     PageResponse<PaymentResponseDto> getUserPayments(Long userId, Pageable pageable);
 }

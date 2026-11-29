@@ -44,8 +44,13 @@ public class PaymentServiceImpl implements IPaymentService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException(userId));
 
-        Url url = urlRepository.findById(urlId)
-                .orElseThrow(() -> new UrlNotFoundException(urlId));
+        Url url = null;
+        if (urlId != null) {
+            url = urlRepository.findById(urlId)
+                    .orElseThrow(() -> new UrlNotFoundException(urlId));
+        } else if (paymentType != PaymentType.URL_SLOT_PURCHASE) {
+            throw new IllegalArgumentException("URL ID is required for payment type " + paymentType);
+        }
 
         Double amount = getPriceForFeature(paymentType);
 
@@ -62,9 +67,9 @@ public class PaymentServiceImpl implements IPaymentService {
 
     @Override
     @Transactional
-    public PaymentResponseDto processPayment(Long paymentId) {
-        Payment payment = paymentRepository.findById(paymentId)
-                .orElseThrow(() -> new RuntimeException("Payment not found with ID: " + paymentId));
+    public PaymentResponseDto processPayment(Long paymentId, Long userId) {
+        Payment payment = paymentRepository.findByPaymentIdAndUserUserId(paymentId, userId)
+                .orElseThrow(() -> new RuntimeException("Payment not found or unauthorized access"));
 
         if (payment.getPaymentStatus() != PaymentStatus.PENDING) {
             throw new RuntimeException("Only PENDING payments can be processed");

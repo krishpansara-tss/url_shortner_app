@@ -42,10 +42,7 @@ public class UserServiceImp implements IUserService {
 
         for (User user : userRepository.findAll())
         {
-            if (user.getStatus() == UserStatus.ACTIVE)
-            {
-                userResponses.add(userMapper.toDto(user));
-            }
+            userResponses.add(userMapper.toDto(user));
         }
 
         return userResponses;
@@ -54,7 +51,8 @@ public class UserServiceImp implements IUserService {
     @Override
     public UserResponseDto getUserById(Long id)
     {
-        User user = findActiveUserById(id);
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with id " + id));
 
         return userMapper.toDto(user);
     }
@@ -62,7 +60,8 @@ public class UserServiceImp implements IUserService {
     @Override
     public UserResponseDto updateUser(Long id,UserUpdateRequestDto updateRequestDto)
     {
-        User user = findActiveUserById(id);
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with id " + id));
 
         updateEmailIfProvided(user, updateRequestDto.getEmail());
 
@@ -71,9 +70,9 @@ public class UserServiceImp implements IUserService {
             user.setName(updateRequestDto.getName());
         }
 
-        if (updateRequestDto.getPassword() != null)
+        if (updateRequestDto.getPassword() != null && !updateRequestDto.getPassword().trim().isEmpty())
         {
-            user.setHashedPassword(passwordEncoder.encode(updateRequestDto.getPassword()));
+            user.setHashedPassword(passwordEncoder.encode(updateRequestDto.getPassword().trim()));
         }
 
         User savedUser = userRepository.save(user);
@@ -83,7 +82,8 @@ public class UserServiceImp implements IUserService {
 
     @Override
     public void deleteUser(Long id) {
-        User user = findActiveUserById(id);
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with id " + id));
 
         user.setStatus(UserStatus.INACTIVE);
         user.setDeletedAt(LocalDateTime.now());
@@ -94,9 +94,11 @@ public class UserServiceImp implements IUserService {
     @Override
     public void activateUser(Long id)
     {
-        User user = findActiveUserById(id);
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with id " + id));
 
         user.setStatus(UserStatus.ACTIVE);
+        user.setDeletedAt(null);
 
         userRepository.save(user);
     }

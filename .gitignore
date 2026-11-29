@@ -32,5 +32,22 @@ build/
 ### VS Code ###
 .vscode/
 spring.log
+*.log
+*.log.*.gz
 
 application-dev.properties
+
+### Frontend ###
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/*.local
+
+### Standalone Build & Runtime Artifacts ###
+LinkSnap-Standalone/runtime/
+LinkSnap-Standalone/app/
+LinkSnap-Standalone/data/
+LinkSnap-Standalone.zip
+data/
+src/main/resources/static/
+e2e_test.ps1

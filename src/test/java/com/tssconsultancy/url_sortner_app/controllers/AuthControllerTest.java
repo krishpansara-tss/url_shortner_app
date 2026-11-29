@@ -46,11 +46,11 @@ class AuthControllerTest {
     @Test
     void testRegister() throws Exception {
         String jsonContent = "{\"name\":\"John Doe\",\"email\":\"john@example.com\",\"password\":\"secret123\"}";
-        UserResponseDto responseDto = new UserResponseDto(
-                1L, "John Doe", "john@example.com",
-                UserTypes.USER, UserStatus.ACTIVE, 100, false, null,
-                LocalDateTime.now(), LocalDateTime.now()
-        );
+        LoginResponseDto responseDto = LoginResponseDto.builder().userId(1L).name("John Doe").email("john@example.com").role(UserTypes.USER).verified(false).build();
+
+
+
+
 
         when(authService.register(any(UserRequestDto.class))).thenReturn(responseDto);
 

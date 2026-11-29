@@ -42,21 +42,17 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .cors(withDefaults())
+                .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(jwtAuthenticationEntryPoint))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(
-                            "/api/v1/auth/register",
-                                "/api/v1/auth/**", "/error",
-                            "/api/v1/auth/verify-email",
-                            "/api/v1/auth/resend-verification-otp",
-                            "/api/v1/auth/login",
-                            "/api/v1/auth/forgot-password",
-                            "/api/v1/auth/reset-password"
-                        ).permitAll()
+                        .requestMatchers("/api/v1/auth/**", "/error").permitAll()
                         .requestMatchers("/api/v1/urls/redirect/**").permitAll()
+                        .requestMatchers("/api/v1/admin/system-config/public").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                        .anyRequest().authenticated()
+                        .requestMatchers("/api/**").authenticated()
+                        .requestMatchers("/h2-console/**").permitAll()
+                        .anyRequest().permitAll()
                 )
                 .addFilterBefore(rateLimitingFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
@@ -64,4 +60,3 @@ public class SecurityConfig {
         return http.build();
     }
 }
-

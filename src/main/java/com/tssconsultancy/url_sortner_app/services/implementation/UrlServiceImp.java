@@ -51,10 +51,6 @@ public class UrlServiceImp implements IUrlService {
 
         String longUrl = normalizeUrl(dto.getLongUrl().trim());
 
-        if (urlRepository.existsByLongUrl(longUrl)) {
-            throw new LongUrlExistsException(longUrl);
-        }
-
         User user = verifyUser(userId);
 
         Integer visitLimit = getSystemConfigVisitLimit();
@@ -166,6 +162,9 @@ public class UrlServiceImp implements IUrlService {
         }
 
         url.setRemainingVisits(url.getRemainingVisits() - 1);
+        if (url.getRemainingVisits() <= 0) {
+            url.setUrlStatus(UrlStatus.EXPIRED);
+        }
         url.setLastAccessedAt(LocalDateTime.now());
         url.setTotalVisits(url.getTotalVisits() + 1);
 
@@ -209,6 +208,11 @@ public class UrlServiceImp implements IUrlService {
         }
 
         url.setUrlStatus(UrlStatus.ACTIVE);
+
+        // Reset expiry if it's already passed
+        if (url.getExpiresAt() == null || url.getExpiresAt().isBefore(LocalDateTime.now())) {
+            url.setExpiresAt(LocalDateTime.now().plusYears(1));
+        }
 
         urlRepository.save(url);
     }

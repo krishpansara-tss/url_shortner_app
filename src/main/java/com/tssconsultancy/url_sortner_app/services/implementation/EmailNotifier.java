@@ -5,6 +5,7 @@ import com.tssconsultancy.url_sortner_app.repositories.OTPRepository;
 import com.tssconsultancy.url_sortner_app.services.interfaces.INotificationService;
 import com.tssconsultancy.url_sortner_app.services.interfaces.IOTPService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -13,6 +14,7 @@ import java.time.LocalDateTime;
 
 @Service("email")
 @RequiredArgsConstructor
+@Slf4j
 public class EmailNotifier implements INotificationService {
     private final JavaMailSender mailSender;
     private final IOTPService IOTPService;
@@ -20,11 +22,16 @@ public class EmailNotifier implements INotificationService {
 
     @Override
     public void sendMessage(String to, String message) {
-        SimpleMailMessage mailMessage = new SimpleMailMessage();
-        mailMessage.setTo(to);
-        mailMessage.setText(message);
-
-        mailSender.send(mailMessage);
+        try {
+            SimpleMailMessage mailMessage = new SimpleMailMessage();
+            mailMessage.setTo(to);
+            mailMessage.setSubject("LinkSnap - Your Verification Code");
+            mailMessage.setText("Your LinkSnap verification code is: " + message + "\n\nThis code is valid for 2 minutes. Do not share it with anyone.");
+            mailSender.send(mailMessage);
+            log.info("[EMAIL SENT] Verification code sent to {}", to);
+        } catch (Exception e) {
+            log.warn("[EMAIL FALLBACK] Could not send email via SMTP to {}: {}. OTP code for verification is: {}", to, e.getMessage(), message);
+        }
     }
 
     @Override
