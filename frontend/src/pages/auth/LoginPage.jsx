@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import { AlertCircle, ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { BrandMark, ThemeToggle } from '../../components/ui';
+import { BrandMark } from '../../components/ui';
 import api from '../../config/api';
 import toast from 'react-hot-toast';
 
@@ -54,13 +54,15 @@ export default function LoginPage() {
 
   return (
     <div className="auth-page">
-      <div className="auth-topbar">
+      <header className="auth-topbar">
         <Link to="/" className="brand-link">
           <BrandMark />
           <span>LinkSnap</span>
         </Link>
-        <ThemeToggle />
-      </div>
+        <Link to="/register" className="btn btn-ghost btn-sm">
+          Create account
+        </Link>
+      </header>
 
       <main className="auth-card">
         <div className="auth-header">
@@ -87,9 +89,15 @@ export default function LoginPage() {
                 value={formData.email}
                 onChange={handleChange}
                 aria-invalid={Boolean(errors.email)}
+                aria-describedby={errors.email ? 'login-email-err' : undefined}
               />
             </div>
-            {errors.email && <p className="form-error">{errors.email}</p>}
+            {errors.email && (
+              <p id="login-email-err" className="form-error" role="alert">
+                <AlertCircle size={13} strokeWidth={ICON_STROKE} aria-hidden="true" />
+                {errors.email}
+              </p>
+            )}
           </div>
 
           <div className="form-group">
@@ -115,6 +123,7 @@ export default function LoginPage() {
                 value={formData.password}
                 onChange={handleChange}
                 aria-invalid={Boolean(errors.password)}
+                aria-describedby={errors.password ? 'login-password-err' : undefined}
               />
               <button
                 type="button"
@@ -122,18 +131,27 @@ export default function LoginPage() {
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
-                {showPassword ? <EyeOff size={16} strokeWidth={ICON_STROKE} /> : <Eye size={16} strokeWidth={ICON_STROKE} />}
+                {showPassword ? (
+                  <EyeOff size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
+                ) : (
+                  <Eye size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
+                )}
               </button>
             </div>
-            {errors.password && <p className="form-error">{errors.password}</p>}
+            {errors.password && (
+              <p id="login-password-err" className="form-error" role="alert">
+                <AlertCircle size={13} strokeWidth={ICON_STROKE} aria-hidden="true" />
+                {errors.password}
+              </p>
+            )}
           </div>
 
-          <button type="submit" className="btn btn-primary btn-full btn-lg mt-2" disabled={loading}>
+          <button type="submit" className="btn btn-primary btn-full btn-lg mt-2" disabled={loading} aria-busy={loading}>
             {loading ? (
               <span className="spinner" aria-hidden="true" />
             ) : (
               <>
-                Sign in <ArrowRight size={16} strokeWidth={ICON_STROKE} />
+                Sign in <ArrowRight size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
               </>
             )}
           </button>
@@ -142,7 +160,7 @@ export default function LoginPage() {
         <p className="text-center mt-6 text-muted" style={{ fontSize: 'var(--text-14)' }}>
           Need an account?{' '}
           <Link to="/register" className="auth-link">
-            Create one
+            Create account
           </Link>
         </p>
       </main>

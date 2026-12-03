@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Clock, CreditCard, Eye, RefreshCw, Search, TrendingUp } from 'lucide-react';
-import { EmptyState, ErrorState, Modal, Pagination, StatsSkeleton, StatusBadge, TableSkeleton } from '../../components/ui';
+import { CopyButton, EmptyState, ErrorState, Modal, Pagination, StatsSkeleton, StatusBadge, TableSkeleton } from '../../components/ui';
 import api from '../../config/api';
 import toast from 'react-hot-toast';
 
@@ -61,28 +61,28 @@ export default function AdminPaymentsPage() {
   const q = search.trim().toLowerCase();
   const filtered = q
     ? payments.filter(
-        (p) =>
-          p.transactionId?.toLowerCase().includes(q) ||
-          p.paymentId?.toString().includes(q) ||
-          p.userId?.toString().includes(q) ||
-          p.paymentType?.toLowerCase().includes(q)
-      )
+      (p) =>
+        p.transactionId?.toLowerCase().includes(q) ||
+        p.paymentId?.toString().includes(q) ||
+        p.userId?.toString().includes(q) ||
+        p.paymentType?.toLowerCase().includes(q)
+    )
     : payments;
 
   const statItems = stats
     ? [
-        {
-          label: 'Total revenue',
-          value: `₹${Number(stats.totalRevenue || 0).toLocaleString(undefined, {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })}`,
-          icon: TrendingUp,
-        },
-        { label: 'Transactions', value: stats.totalPayments ?? 0, icon: CreditCard },
-        { label: 'Successful', value: stats.successfulPayments ?? 0, icon: CheckCircle2 },
-        { label: 'Pending', value: stats.pendingPayments ?? 0, icon: Clock },
-      ]
+      {
+        label: 'Total revenue',
+        value: `₹${Number(stats.totalRevenue || 0).toLocaleString(undefined, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}`,
+        icon: TrendingUp,
+      },
+      { label: 'Transactions', value: stats.totalPayments ?? 0, icon: CreditCard },
+      { label: 'Successful', value: stats.successfulPayments ?? 0, icon: CheckCircle2 },
+      { label: 'Pending', value: stats.pendingPayments ?? 0, icon: Clock },
+    ]
     : [];
 
   return (
@@ -101,12 +101,12 @@ export default function AdminPaymentsPage() {
             toast.success('Refreshed transactions');
           }}
         >
-          <RefreshCw size={16} strokeWidth={ICON_STROKE} /> Refresh
+          <RefreshCw size={16} strokeWidth={ICON_STROKE} aria-hidden="true" /> Refresh
         </button>
       </div>
 
       {stats ? (
-        <div className="kpi-strip">
+        <div className="kpi-strip stagger-item" style={{ '--stagger-delay': '0ms' }}>
           {statItems.map(({ label, value, icon: Icon }) => (
             <div key={label} className="kpi-cell">
               <div className="kpi-label">
@@ -189,7 +189,7 @@ export default function AdminPaymentsPage() {
                         #{p.paymentId}
                       </td>
                       <td className="text-mono" style={{ fontSize: 'var(--text-12)' }}>
-                        {p.transactionId || <span className="text-muted">Pending</span>}
+                        {p.transactionId ? `${p.transactionId.slice(0, 18)}...` : <span className="text-muted">Pending</span>}
                       </td>
                       <td style={{ color: 'var(--color-primary)' }}>
                         {p.paymentType?.replace(/_/g, ' ')}
@@ -218,7 +218,7 @@ export default function AdminPaymentsPage() {
                           className="btn btn-secondary btn-sm"
                           onClick={() => setSelectedPayment(p)}
                         >
-                          <Eye size={14} strokeWidth={ICON_STROKE} /> View
+                          <Eye size={14} strokeWidth={ICON_STROKE} aria-hidden="true" /> View
                         </button>
                       </td>
                     </tr>
@@ -258,9 +258,22 @@ export default function AdminPaymentsPage() {
             </div>
 
             <div>
+              <div className="info-row">
+                <span className="info-label">Payment ID</span>
+                <span className="info-value tabular-nums">#{selectedPayment.paymentId}</span>
+              </div>
+              <div className="info-row">
+                <span className="info-label">Transaction ID</span>
+                <span className="info-value flex items-center gap-1" style={{ justifyContent: 'flex-end' }}>
+                  <span className="text-mono" style={{ fontSize: 'var(--text-12)' }}>
+                    {selectedPayment.transactionId || 'Pending'}
+                  </span>
+                  {selectedPayment.transactionId && (
+                    <CopyButton text={selectedPayment.transactionId} label="Copy transaction ID" />
+                  )}
+                </span>
+              </div>
               {[
-                { label: 'Payment ID', value: `#${selectedPayment.paymentId}` },
-                { label: 'Transaction ID', value: selectedPayment.transactionId || 'Pending' },
                 { label: 'Type', value: selectedPayment.paymentType?.replace(/_/g, ' ') },
                 { label: 'User ID', value: `#${selectedPayment.userId}` },
                 { label: 'URL ID', value: selectedPayment.urlId ? `#${selectedPayment.urlId}` : 'Account quota' },

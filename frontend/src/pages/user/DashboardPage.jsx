@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, BarChart3, CheckCircle2, Layers, Link2, Plus, ShoppingBag } from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useAuth } from '../../context/AuthContext';
-import { CopyButton, EmptyState, ErrorState, StatsSkeleton, StatusBadge, TableSkeleton } from '../../components/ui';
+import { ChartTooltip, CopyButton, EmptyState, ErrorState, StatsSkeleton, StatusBadge, TableSkeleton } from '../../components/ui';
 import api, { API_BASE_URL } from '../../config/api';
 import toast from 'react-hot-toast';
 
 const ICON_STROKE = 1.75;
-const API_BASE = API_BASE_URL;
+const CHART_AXIS_TICK = { fill: '#334155', fontSize: 12, fontWeight: 500 };
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -61,6 +62,12 @@ export default function DashboardPage() {
     { label: 'Remaining slots', value: usage?.remainingUrlSlots ?? 0, icon: Layers },
   ];
 
+  const chartData = recentUrls.map((u) => ({
+    code: u.shortUrl?.split('/').pop() || u.shortUrl,
+    Visits: u.totalVisits ?? 0,
+    Remaining: u.remainingVisits ?? 0,
+  }));
+
   return (
     <div className="animate-fade">
       <div className="page-header-row">
@@ -69,12 +76,22 @@ export default function DashboardPage() {
           <p className="page-subtitle">Overview of your shortened links, redirects, and slot balance.</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <button type="button" className="btn btn-secondary" onClick={handleBuySlot} disabled={buyingSlot}>
-            {buyingSlot ? <span className="spinner" aria-hidden="true" /> : <ShoppingBag size={16} strokeWidth={ICON_STROKE} />}
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={handleBuySlot}
+            disabled={buyingSlot}
+            aria-busy={buyingSlot}
+          >
+            {buyingSlot ? (
+              <span className="spinner" aria-hidden="true" />
+            ) : (
+              <ShoppingBag size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
+            )}
             Buy slots
           </button>
           <Link to="/urls/create" className="btn btn-primary">
-            <Plus size={16} strokeWidth={ICON_STROKE} />
+            <Plus size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
             Create short URL
           </Link>
         </div>
@@ -89,7 +106,7 @@ export default function DashboardPage() {
         </>
       ) : (
         <>
-          <div className="kpi-strip">
+          <div className="kpi-strip stagger-item" style={{ '--stagger-delay': '0ms' }}>
             {stats.map(({ label, value, icon: Icon }) => (
               <div key={label} className="kpi-cell">
                 <div className="kpi-label">
@@ -101,13 +118,77 @@ export default function DashboardPage() {
             ))}
           </div>
 
-          <section className="card card-flush" aria-labelledby="recent-links-heading">
+          {chartData.length > 0 && (
+            <section
+              className="card mb-6 stagger-item"
+              style={{ '--stagger-delay': '40ms' }}
+              aria-labelledby="traffic-chart-heading"
+            >
+              <div className="section-header">
+                <div>
+                  <h2 id="traffic-chart-heading" className="section-title">
+                    Link visits vs. remaining quota
+                  </h2>
+                  <p className="text-muted" style={{ fontSize: 'var(--text-12)', marginTop: 2 }}>
+                    Live distribution across your 5 most recent links.
+                  </p>
+                </div>
+                <div className="flex items-center gap-4 flex-wrap">
+                  <div className="chart-legend" aria-hidden="true">
+                    <span className="chart-legend-item">
+                      <span className="chart-legend-dot" style={{ backgroundColor: '#2563eb' }} />
+                      Visits
+                    </span>
+                    <span className="chart-legend-item">
+                      <span className="chart-legend-dot" style={{ backgroundColor: '#10b981' }} />
+                      Remaining
+                    </span>
+                  </div>
+                  <Link to="/urls" className="btn btn-ghost btn-sm">
+                    Manage links <ArrowRight size={14} strokeWidth={ICON_STROKE} aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+              <div style={{ width: '100%', height: 224 }} role="img" aria-label="Bar chart comparing link visits and remaining quota">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                    <XAxis
+                      dataKey="code"
+                      stroke="#cbd5e1"
+                      tick={CHART_AXIS_TICK}
+                      tickFormatter={(v) => (v && v.length > 12 ? `${v.slice(0, 11)}…` : v)}
+                      tickLine={false}
+                      axisLine={{ stroke: '#cbd5e1' }}
+                    />
+                    <YAxis
+                      stroke="#cbd5e1"
+                      width={40}
+                      allowDecimals={false}
+                      tick={CHART_AXIS_TICK}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <Tooltip content={<ChartTooltip labelPrefix="/" />} cursor={{ fill: 'rgba(37, 99, 235, 0.08)' }} />
+                    <Bar dataKey="Visits" name="Visits" fill="#2563eb" radius={[4, 4, 0, 0]} maxBarSize={36} />
+                    <Bar dataKey="Remaining" name="Remaining" fill="#10b981" radius={[4, 4, 0, 0]} maxBarSize={36} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </section>
+          )}
+
+          <section
+            className="card card-flush stagger-item"
+            style={{ '--stagger-delay': '80ms' }}
+            aria-labelledby="recent-links-heading"
+          >
             <div className="card-header">
               <h2 id="recent-links-heading" className="section-title">
                 Recent links
               </h2>
               <Link to="/urls" className="btn btn-ghost btn-sm">
-                View all <ArrowRight size={14} strokeWidth={ICON_STROKE} />
+                View all <ArrowRight size={14} strokeWidth={ICON_STROKE} aria-hidden="true" />
               </Link>
             </div>
 
@@ -118,7 +199,7 @@ export default function DashboardPage() {
                 description="Create your first short link to start tracking redirects and visit limits."
                 action={
                   <Link to="/urls/create" className="btn btn-primary">
-                    <Plus size={16} strokeWidth={ICON_STROKE} />
+                    <Plus size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
                     Create short URL
                   </Link>
                 }
@@ -138,7 +219,7 @@ export default function DashboardPage() {
                   <tbody>
                     {recentUrls.map((url) => {
                       const code = url.shortUrl?.split('/').pop();
-                      const redirectHref = `${API_BASE}/api/v1/urls/redirect/${code}`;
+                      const redirectHref = `${API_BASE_URL}/api/v1/urls/redirect/${code}`;
                       return (
                         <tr key={url.urlId}>
                           <td>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Clock, CreditCard, XCircle } from 'lucide-react';
-import { ConfirmDialog, ErrorState, TableSkeleton } from '../../components/ui';
+import { ConfirmDialog, CopyButton, ErrorState, TableSkeleton } from '../../components/ui';
 import api from '../../config/api';
 import toast from 'react-hot-toast';
 
@@ -95,7 +95,7 @@ export default function PaymentDetailPage() {
         <div className="page-header-row">
           <h1 className="page-title">Payment details</h1>
           <button type="button" className="btn btn-secondary" onClick={() => navigate('/payments')}>
-            <ArrowLeft size={16} strokeWidth={ICON_STROKE} /> Back
+            <ArrowLeft size={16} strokeWidth={ICON_STROKE} aria-hidden="true" /> Back
           </button>
         </div>
         <ErrorState message={error} onRetry={fetchPayment} />
@@ -117,17 +117,19 @@ export default function PaymentDetailPage() {
           <p className="page-subtitle">Review charge details and complete checkout.</p>
         </div>
         <button type="button" className="btn btn-secondary" onClick={() => navigate('/payments')}>
-          <ArrowLeft size={16} strokeWidth={ICON_STROKE} /> Back to payments
+          <ArrowLeft size={16} strokeWidth={ICON_STROKE} aria-hidden="true" /> Back to payments
         </button>
       </div>
 
       <div style={{ maxWidth: 540 }}>
         <div className={`alert ${statusMeta.alertClass} mb-4`}>
-          <StatusIcon size={16} strokeWidth={ICON_STROKE} />
-          <div>
+          <StatusIcon size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
+          <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{ fontWeight: 600 }}>{statusMeta.label}</div>
-            <div style={{ fontSize: 'var(--text-12)', opacity: 0.9, marginTop: 2 }}>
-              Transaction ID: <span className="text-mono">{payment.transactionId || 'Awaiting processing'}</span>
+            <div className="flex items-center gap-1 flex-wrap" style={{ fontSize: 'var(--text-12)', opacity: 0.92, marginTop: 2 }}>
+              <span>Transaction ID:</span>
+              <span className="text-mono">{payment.transactionId || 'Awaiting processing'}</span>
+              {payment.transactionId && <CopyButton text={payment.transactionId} label="Copy transaction ID" />}
             </div>
           </div>
         </div>
@@ -197,12 +199,13 @@ export default function PaymentDetailPage() {
                 className="btn btn-primary btn-lg flex-1"
                 onClick={handleProcess}
                 disabled={processing}
+                aria-busy={processing}
               >
                 {processing ? (
                   <span className="spinner" aria-hidden="true" />
                 ) : (
                   <>
-                    <CreditCard size={16} strokeWidth={ICON_STROKE} /> Pay ₹{payment.amount?.toFixed(2)}
+                    <CreditCard size={16} strokeWidth={ICON_STROKE} aria-hidden="true" /> Pay ₹{payment.amount?.toFixed(2)}
                   </>
                 )}
               </button>
@@ -219,7 +222,7 @@ export default function PaymentDetailPage() {
 
           {payment.paymentStatus === 'SUCCESS' && (
             <div className="alert alert-success mt-4">
-              <CheckCircle2 size={16} strokeWidth={ICON_STROKE} />
+              <CheckCircle2 size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
               <span>{successCopy}</span>
             </div>
           )}

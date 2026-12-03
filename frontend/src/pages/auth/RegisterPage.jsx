@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
-import { BrandMark, ThemeToggle } from '../../components/ui';
+import { AlertCircle, ArrowRight, Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
+import { BrandMark, PasswordStrength } from '../../components/ui';
 import api from '../../config/api';
 import toast from 'react-hot-toast';
 
@@ -55,13 +55,15 @@ export default function RegisterPage() {
 
   return (
     <div className="auth-page">
-      <div className="auth-topbar">
+      <header className="auth-topbar">
         <Link to="/" className="brand-link">
           <BrandMark />
           <span>LinkSnap</span>
         </Link>
-        <ThemeToggle />
-      </div>
+        <Link to="/login" className="btn btn-ghost btn-sm">
+          Sign in
+        </Link>
+      </header>
 
       <main className="auth-card">
         <div className="auth-header">
@@ -88,9 +90,15 @@ export default function RegisterPage() {
                 value={formData.name}
                 onChange={handleChange}
                 aria-invalid={Boolean(errors.name)}
+                aria-describedby={errors.name ? 'register-name-err' : undefined}
               />
             </div>
-            {errors.name && <p className="form-error">{errors.name}</p>}
+            {errors.name && (
+              <p id="register-name-err" className="form-error" role="alert">
+                <AlertCircle size={13} strokeWidth={ICON_STROKE} aria-hidden="true" />
+                {errors.name}
+              </p>
+            )}
           </div>
 
           <div className="form-group">
@@ -111,9 +119,15 @@ export default function RegisterPage() {
                 value={formData.email}
                 onChange={handleChange}
                 aria-invalid={Boolean(errors.email)}
+                aria-describedby={errors.email ? 'register-email-err' : undefined}
               />
             </div>
-            {errors.email && <p className="form-error">{errors.email}</p>}
+            {errors.email && (
+              <p id="register-email-err" className="form-error" role="alert">
+                <AlertCircle size={13} strokeWidth={ICON_STROKE} aria-hidden="true" />
+                {errors.email}
+              </p>
+            )}
           </div>
 
           <div className="form-group">
@@ -134,6 +148,7 @@ export default function RegisterPage() {
                 value={formData.password}
                 onChange={handleChange}
                 aria-invalid={Boolean(errors.password)}
+                aria-describedby={errors.password ? 'register-password-err' : undefined}
               />
               <button
                 type="button"
@@ -141,18 +156,28 @@ export default function RegisterPage() {
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
-                {showPassword ? <EyeOff size={16} strokeWidth={ICON_STROKE} /> : <Eye size={16} strokeWidth={ICON_STROKE} />}
+                {showPassword ? (
+                  <EyeOff size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
+                ) : (
+                  <Eye size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
+                )}
               </button>
             </div>
-            {errors.password && <p className="form-error">{errors.password}</p>}
+            {errors.password && (
+              <p id="register-password-err" className="form-error" role="alert">
+                <AlertCircle size={13} strokeWidth={ICON_STROKE} aria-hidden="true" />
+                {errors.password}
+              </p>
+            )}
+            <PasswordStrength password={formData.password} />
           </div>
 
-          <button type="submit" className="btn btn-primary btn-full btn-lg mt-2" disabled={loading}>
+          <button type="submit" className="btn btn-primary btn-full btn-lg mt-2" disabled={loading} aria-busy={loading}>
             {loading ? (
               <span className="spinner" aria-hidden="true" />
             ) : (
               <>
-                Create account <ArrowRight size={16} strokeWidth={ICON_STROKE} />
+                Create account <ArrowRight size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
               </>
             )}
           </button>

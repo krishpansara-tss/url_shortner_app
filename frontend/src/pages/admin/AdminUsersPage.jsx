@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Edit, Search, UserCheck, Users, UserX, XCircle } from 'lucide-react';
-import { ConfirmDialog, EmptyState, ErrorState, Modal, StatusBadge, TableSkeleton } from '../../components/ui';
+import { ConfirmDialog, EmptyState, ErrorState, Modal, PasswordStrength, StatusBadge, TableSkeleton } from '../../components/ui';
 import api from '../../config/api';
 import toast from 'react-hot-toast';
 
@@ -93,7 +93,7 @@ export default function AdminUsersPage() {
       <div className="page-header-row">
         <div>
           <h1 className="page-title">Manage users</h1>
-          <p className="page-subtitle">{users.length} registered accounts in the system.</p>
+          <p className="page-subtitle tabular-nums">{users.length} registered accounts in the system.</p>
         </div>
         <div className="search-bar">
           <Search size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
@@ -168,11 +168,11 @@ export default function AdminUsersPage() {
                       <td>
                         {isVerified ? (
                           <span className="flex items-center gap-1 text-success" style={{ fontSize: 'var(--text-12)' }}>
-                            <CheckCircle2 size={14} strokeWidth={ICON_STROKE} /> Verified
+                            <CheckCircle2 size={14} strokeWidth={ICON_STROKE} aria-hidden="true" /> Verified
                           </span>
                         ) : (
                           <span className="flex items-center gap-1 text-muted" style={{ fontSize: 'var(--text-12)' }}>
-                            <XCircle size={14} strokeWidth={ICON_STROKE} /> Unverified
+                            <XCircle size={14} strokeWidth={ICON_STROKE} aria-hidden="true" /> Unverified
                           </span>
                         )}
                       </td>
@@ -189,7 +189,7 @@ export default function AdminUsersPage() {
                             title="Edit user"
                             aria-label={`Edit ${u.name}`}
                           >
-                            <Edit size={14} strokeWidth={ICON_STROKE} />
+                            <Edit size={14} strokeWidth={ICON_STROKE} aria-hidden="true" />
                           </button>
                           {u.status === 'INACTIVE' ? (
                             <button
@@ -199,7 +199,7 @@ export default function AdminUsersPage() {
                               title="Activate user"
                               aria-label={`Activate ${u.name}`}
                             >
-                              <UserCheck size={14} strokeWidth={ICON_STROKE} />
+                              <UserCheck size={14} strokeWidth={ICON_STROKE} aria-hidden="true" />
                             </button>
                           ) : (
                             <button
@@ -209,7 +209,7 @@ export default function AdminUsersPage() {
                               title="Deactivate user"
                               aria-label={`Deactivate ${u.name}`}
                             >
-                              <UserX size={14} strokeWidth={ICON_STROKE} />
+                              <UserX size={14} strokeWidth={ICON_STROKE} aria-hidden="true" />
                             </button>
                           )}
                         </div>
@@ -264,12 +264,13 @@ export default function AdminUsersPage() {
                 value={editForm.password}
                 onChange={(e) => setEditForm((p) => ({ ...p, password: e.target.value }))}
               />
+              <PasswordStrength password={editForm.password} />
             </div>
             <div className="flex gap-2 mt-4" style={{ justifyContent: 'flex-end' }}>
               <button type="button" className="btn btn-secondary" onClick={() => setEditUser(null)}>
                 Cancel
               </button>
-              <button type="submit" className="btn btn-primary" disabled={saving}>
+              <button type="submit" className="btn btn-primary" disabled={saving} aria-busy={saving}>
                 {saving ? <span className="spinner" aria-hidden="true" /> : 'Save changes'}
               </button>
             </div>

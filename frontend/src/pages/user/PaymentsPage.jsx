@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CreditCard } from 'lucide-react';
-import { EmptyState, ErrorState, Pagination, StatusBadge, TableSkeleton } from '../../components/ui';
+import { CopyButton, EmptyState, ErrorState, Pagination, StatusBadge, TableSkeleton } from '../../components/ui';
 import api from '../../config/api';
 
 export default function PaymentsPage() {
@@ -75,8 +75,13 @@ export default function PaymentsPage() {
                       <td className="tabular-nums text-muted" style={{ fontSize: 'var(--text-12)' }}>
                         #{p.paymentId}
                       </td>
-                      <td className="text-mono" style={{ fontSize: 'var(--text-12)' }}>
-                        {p.transactionId ? `${p.transactionId.slice(0, 18)}...` : 'Pending'}
+                      <td>
+                        <div className="flex items-center gap-1">
+                          <span className="text-mono" style={{ fontSize: 'var(--text-12)' }}>
+                            {p.transactionId ? `${p.transactionId.slice(0, 18)}...` : 'Pending'}
+                          </span>
+                          {p.transactionId && <CopyButton text={p.transactionId} label="Copy transaction ID" />}
+                        </div>
                       </td>
                       <td style={{ color: 'var(--color-primary)' }}>
                         {p.paymentType?.replace(/_/g, ' ')}

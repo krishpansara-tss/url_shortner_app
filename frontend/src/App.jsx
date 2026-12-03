@@ -1,7 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
-import { ThemeProvider } from './context/ThemeContext';
 import { ProtectedRoute, PublicRoute } from './components/RouteGuard';
 import AppLayout from './components/AppLayout';
 
@@ -30,41 +29,40 @@ import AdminSystemConfigPage from './pages/admin/AdminSystemConfigPage';
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <BrowserRouter>
-          <Toaster
-            position="top-right"
-            toastOptions={{
-              duration: 3200,
-              style: {
-                background: 'var(--color-surface)',
-                color: 'var(--color-primary)',
-                border: '1px solid var(--color-border)',
-                borderRadius: 'var(--radius-lg)',
-                fontSize: 'var(--text-14)',
-                boxShadow: 'var(--shadow-md)',
-                padding: '10px 14px',
-              },
-              success: {
-                iconTheme: { primary: '#22c55e', secondary: '#ffffff' },
-              },
-              error: {
-                iconTheme: { primary: '#ef4444', secondary: '#ffffff' },
-              },
-            }}
-          />
-          <Routes>
+    <AuthProvider>
+      <BrowserRouter>
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            duration: 3200,
+            style: {
+              background: '#ffffff',
+              color: 'var(--color-primary)',
+              border: '1px solid var(--color-border-2)',
+              borderRadius: 'var(--radius-lg)',
+              fontSize: 'var(--text-14)',
+              fontWeight: 500,
+              boxShadow: 'var(--shadow-floating)',
+              padding: '10px 14px',
+            },
+            success: {
+              iconTheme: { primary: 'var(--color-success-solid)', secondary: '#ffffff' },
+            },
+            error: {
+              iconTheme: { primary: 'var(--color-error-solid)', secondary: '#ffffff' },
+            },
+          }}
+        />
+        <Routes>
             {/* Landing */}
             <Route path="/" element={<LandingPage />} />
 
-            {/* Auth routes - redirect if already logged in */}
+            {/* Auth routes */}
             <Route element={<PublicRoute />}>
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
             </Route>
 
-            {/* Auth routes accessible regardless of login state */}
             <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
@@ -97,6 +95,5 @@ export default function App() {
           </Routes>
         </BrowserRouter>
       </AuthProvider>
-    </ThemeProvider>
   );
 }

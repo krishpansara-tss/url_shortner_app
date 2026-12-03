@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, Outlet } from 'react-router-dom';
 import { Menu } from 'lucide-react';
 import Sidebar from './Sidebar';
-import { BrandMark, ThemeToggle } from './ui';
+import { BrandMark } from './ui';
 import { useAuth } from '../context/AuthContext';
 
 export default function AppLayout() {
@@ -28,7 +28,6 @@ export default function AppLayout() {
               <span>LinkSnap</span>
             </Link>
           </div>
-          <ThemeToggle />
         </header>
         <main className="main-content">
           <Outlet />

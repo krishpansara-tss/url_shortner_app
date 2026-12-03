@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Calendar, Clock, ExternalLink, Eye, Link2, Plus, RotateCw, ToggleRight, Trash2 } from 'lucide-react';
+import { Calendar, Clock, ExternalLink, Eye, Link2, Plus, RotateCw, Search, ToggleRight, Trash2 } from 'lucide-react';
 import {
   CardListSkeleton,
   ConfirmDialog,
@@ -14,7 +14,7 @@ import api, { API_BASE_URL } from '../../config/api';
 import toast from 'react-hot-toast';
 
 const ICON_STROKE = 1.75;
-const API_BASE = API_BASE_URL;
+const STATUS_FILTERS = ['ALL', 'ACTIVE', 'INACTIVE', 'EXPIRED', 'DELETED'];
 
 export default function UrlsPage() {
   const navigate = useNavigate();
@@ -23,6 +23,8 @@ export default function UrlsPage() {
   const [error, setError] = useState('');
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -83,18 +85,54 @@ export default function UrlsPage() {
     }
   };
 
+  const q = search.trim().toLowerCase();
+  const filtered = urls.filter((u) => {
+    const matchesStatus = statusFilter === 'ALL' || u.urlStatus === statusFilter;
+    const matchesSearch =
+      !q || u.shortUrl?.toLowerCase().includes(q) || u.longUrl?.toLowerCase().includes(q);
+    return matchesStatus && matchesSearch;
+  });
+
   return (
     <div className="animate-fade">
       <div className="page-header-row">
         <div>
           <h1 className="page-title">My URLs</h1>
-          <p className="page-subtitle">Manage redirects, check visit quotas, and inspect link details.</p>
+          <p className="page-subtitle">Manage redirects, inspect visit quotas, and renew or remove links.</p>
         </div>
         <Link to="/urls/create" className="btn btn-primary">
-          <Plus size={16} strokeWidth={ICON_STROKE} />
+          <Plus size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
           Create URL
         </Link>
       </div>
+
+      {!error && urls.length > 0 && (
+        <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
+          <div className="flex items-center gap-1 flex-wrap" role="group" aria-label="Filter links by status">
+            {STATUS_FILTERS.map((status) => (
+              <button
+                key={status}
+                type="button"
+                className={`btn btn-sm ${statusFilter === status ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setStatusFilter(status)}
+                aria-pressed={statusFilter === status}
+              >
+                {status}
+              </button>
+            ))}
+          </div>
+
+          <div className="search-bar">
+            <Search size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
+            <input
+              aria-label="Filter links by slug or URL"
+              placeholder="Filter current page..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+        </div>
+      )}
 
       {error ? (
         <ErrorState message={error} onRetry={() => fetchUrls(page)} />
@@ -108,20 +146,44 @@ export default function UrlsPage() {
             description="Shorten your first link to share it and monitor visit limits here."
             action={
               <Link to="/urls/create" className="btn btn-primary">
-                <Plus size={16} strokeWidth={ICON_STROKE} />
+                <Plus size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
                 Create URL
               </Link>
+            }
+          />
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="card">
+          <EmptyState
+            icon={Search}
+            title="No matching links"
+            description="No links on this page match your active status filter or search query."
+            action={
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  setSearch('');
+                  setStatusFilter('ALL');
+                }}
+              >
+                Clear filters
+              </button>
             }
           />
         </div>
       ) : (
         <>
           <div className="url-list">
-            {urls.map((url) => {
+            {filtered.map((url) => {
               const shortCode = url.shortUrl?.split('/').pop();
-              const fullRedirectUrl = `${API_BASE}/api/v1/urls/redirect/${shortCode}`;
+              const fullRedirectUrl = `${API_BASE_URL}/api/v1/urls/redirect/${shortCode}`;
               const isExpired =
                 url.urlStatus === 'EXPIRED' || (url.remainingVisits !== null && url.remainingVisits <= 0);
+              const pct =
+                url.visitLimit && url.visitLimit > 0
+                  ? Math.min(100, Math.round(((url.totalVisits || 0) / url.visitLimit) * 100))
+                  : null;
 
               return (
                 <article key={url.urlId} className="url-row">
@@ -144,7 +206,7 @@ export default function UrlsPage() {
                         title="Open destination URL"
                         aria-label={`Open original URL for ${url.shortUrl}`}
                       >
-                        <ExternalLink size={14} strokeWidth={ICON_STROKE} />
+                        <ExternalLink size={14} strokeWidth={ICON_STROKE} aria-hidden="true" />
                       </a>
                       <StatusBadge status={url.urlStatus} />
                     </div>
@@ -171,6 +233,14 @@ export default function UrlsPage() {
                           Expires {new Date(url.expiresAt).toLocaleDateString()}
                         </span>
                       )}
+                      {pct !== null && (
+                        <span className="url-meta-item" style={{ minWidth: 90 }}>
+                          <span className="progress-track" style={{ width: 64, height: 4 }} aria-hidden="true">
+                            <span className="progress-fill" style={{ display: 'block', width: `${pct}%` }} />
+                          </span>
+                          <span>{pct}%</span>
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -181,7 +251,7 @@ export default function UrlsPage() {
                         className="btn btn-primary btn-sm"
                         onClick={() => handleRenew(url.urlId)}
                       >
-                        <RotateCw size={14} strokeWidth={ICON_STROKE} />
+                        <RotateCw size={14} strokeWidth={ICON_STROKE} aria-hidden="true" />
                         Renew visits
                       </button>
                     )}
@@ -191,7 +261,7 @@ export default function UrlsPage() {
                         className="btn btn-success btn-sm"
                         onClick={() => handleActivate(url.urlId, url.urlStatus)}
                       >
-                        <ToggleRight size={14} strokeWidth={ICON_STROKE} />
+                        <ToggleRight size={14} strokeWidth={ICON_STROKE} aria-hidden="true" />
                         Activate
                       </button>
                     )}
@@ -205,7 +275,7 @@ export default function UrlsPage() {
                       aria-label={`Delete ${url.shortUrl}`}
                       title="Delete URL"
                     >
-                      <Trash2 size={14} strokeWidth={ICON_STROKE} />
+                      <Trash2 size={14} strokeWidth={ICON_STROKE} aria-hidden="true" />
                     </button>
                   </div>
                 </article>

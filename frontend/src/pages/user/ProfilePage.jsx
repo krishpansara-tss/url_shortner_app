@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Camera, Eye, EyeOff, Lock, Mail, Plus, Save, Trash2, User } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { ConfirmDialog, ErrorState, StatusBadge, TableSkeleton } from '../../components/ui';
+import { ConfirmDialog, ErrorState, PasswordStrength, StatusBadge, TableSkeleton } from '../../components/ui';
 import api from '../../config/api';
 import toast from 'react-hot-toast';
 
@@ -164,8 +164,7 @@ export default function ProfilePage() {
         <p className="page-subtitle">Manage your account details, password, and avatar.</p>
       </div>
 
-      {/* Summary Banner */}
-      <div className="card mb-6" style={{ maxWidth: 560 }}>
+      <div className="card mb-6" style={{ maxWidth: 580 }}>
         <div className="flex items-center gap-4 flex-wrap">
           <div className="avatar avatar-lg">
             {profile?.profilePicturePath ? (
@@ -188,7 +187,7 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      <div style={{ maxWidth: 560 }}>
+      <div style={{ maxWidth: 580 }}>
         <div className="tab-list" role="tablist" aria-label="Profile sections">
           {tabs.map(({ id, label, icon: Icon }) => (
             <button
@@ -199,7 +198,7 @@ export default function ProfilePage() {
               className={`tab-btn ${activeTab === id ? 'active' : ''}`}
               onClick={() => setActiveTab(id)}
             >
-              <Icon size={16} strokeWidth={ICON_STROKE} />
+              <Icon size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
               {label}
             </button>
           ))}
@@ -260,18 +259,18 @@ export default function ProfilePage() {
                     disabled
                   />
                   <button type="button" className="btn btn-secondary" onClick={handleBuySlots}>
-                    <Plus size={16} strokeWidth={ICON_STROKE} />
+                    <Plus size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
                     Buy slots
                   </button>
                 </div>
               </div>
 
-              <button type="submit" className="btn btn-primary" disabled={saving}>
+              <button type="submit" className="btn btn-primary" disabled={saving} aria-busy={saving}>
                 {saving ? (
                   <span className="spinner" aria-hidden="true" />
                 ) : (
                   <>
-                    <Save size={16} strokeWidth={ICON_STROKE} /> Save changes
+                    <Save size={16} strokeWidth={ICON_STROKE} aria-hidden="true" /> Save changes
                   </>
                 )}
               </button>
@@ -312,21 +311,22 @@ export default function ProfilePage() {
                       aria-label={showPwd[show] ? `Hide ${label}` : `Show ${label}`}
                     >
                       {showPwd[show] ? (
-                        <EyeOff size={16} strokeWidth={ICON_STROKE} />
+                        <EyeOff size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
                       ) : (
-                        <Eye size={16} strokeWidth={ICON_STROKE} />
+                        <Eye size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
                       )}
                     </button>
                   </div>
+                  {key === 'newPassword' && <PasswordStrength password={passwordData.newPassword} />}
                 </div>
               ))}
 
-              <button type="submit" className="btn btn-primary" disabled={saving}>
+              <button type="submit" className="btn btn-primary" disabled={saving} aria-busy={saving}>
                 {saving ? (
                   <span className="spinner" aria-hidden="true" />
                 ) : (
                   <>
-                    <Lock size={16} strokeWidth={ICON_STROKE} /> Update password
+                    <Lock size={16} strokeWidth={ICON_STROKE} aria-hidden="true" /> Update password
                   </>
                 )}
               </button>
@@ -347,7 +347,7 @@ export default function ProfilePage() {
               </div>
               <div>
                 <div style={{ fontSize: 'var(--text-14)', fontWeight: 500 }}>Profile image</div>
-                <p className="form-hint mt-2">Supports JPG, PNG, or GIF up to 5 MB.</p>
+                <p className="form-hint mt-2">Supports JPG, PNG, GIF, or WebP up to 5 MB.</p>
               </div>
             </div>
 
@@ -365,12 +365,13 @@ export default function ProfilePage() {
                 className="btn btn-primary"
                 onClick={() => fileRef.current?.click()}
                 disabled={uploading}
+                aria-busy={uploading}
               >
                 {uploading ? (
                   <span className="spinner" aria-hidden="true" />
                 ) : (
                   <>
-                    <Camera size={16} strokeWidth={ICON_STROKE} /> Upload image
+                    <Camera size={16} strokeWidth={ICON_STROKE} aria-hidden="true" /> Upload image
                   </>
                 )}
               </button>
@@ -381,7 +382,7 @@ export default function ProfilePage() {
                   onClick={() => setConfirmRemoveAvatar(true)}
                   aria-label="Remove profile image"
                 >
-                  <Trash2 size={16} strokeWidth={ICON_STROKE} /> Remove
+                  <Trash2 size={16} strokeWidth={ICON_STROKE} aria-hidden="true" /> Remove
                 </button>
               )}
             </div>

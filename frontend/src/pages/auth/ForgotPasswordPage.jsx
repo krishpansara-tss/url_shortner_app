@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, KeyRound, Lock, Mail } from 'lucide-react';
-import { BrandMark, ThemeToggle } from '../../components/ui';
+import { BrandMark, PasswordStrength } from '../../components/ui';
 import api from '../../config/api';
 import toast from 'react-hot-toast';
 
@@ -58,17 +58,19 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="auth-page">
-      <div className="auth-topbar">
+      <header className="auth-topbar">
         <Link to="/" className="brand-link">
           <BrandMark />
           <span>LinkSnap</span>
         </Link>
-        <ThemeToggle />
-      </div>
+        <Link to="/login" className="btn btn-ghost btn-sm">
+          Sign in
+        </Link>
+      </header>
 
       <main className="auth-card">
         <div className="auth-header">
-          <div className="mb-4 text-accent">
+          <div className="mb-4 text-accent" aria-hidden="true">
             <KeyRound size={24} strokeWidth={ICON_STROKE} />
           </div>
           <h1 className="auth-title">{step === 1 ? 'Reset password' : 'Set new password'}</h1>
@@ -100,7 +102,7 @@ export default function ForgotPasswordPage() {
                 />
               </div>
             </div>
-            <button type="submit" className="btn btn-primary btn-full btn-lg mt-2" disabled={loading}>
+            <button type="submit" className="btn btn-primary btn-full btn-lg mt-2" disabled={loading} aria-busy={loading}>
               {loading ? <span className="spinner" aria-hidden="true" /> : 'Send reset code'}
             </button>
           </form>
@@ -143,16 +145,21 @@ export default function ForgotPasswordPage() {
                   onClick={() => setShowPwd((v) => !v)}
                   aria-label={showPwd ? 'Hide password' : 'Show password'}
                 >
-                  {showPwd ? <EyeOff size={16} strokeWidth={ICON_STROKE} /> : <Eye size={16} strokeWidth={ICON_STROKE} />}
+                  {showPwd ? (
+                    <EyeOff size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
+                  ) : (
+                    <Eye size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
+                  )}
                 </button>
               </div>
+              <PasswordStrength password={newPassword} />
             </div>
 
             <div className="flex gap-2 mt-2">
               <button type="button" className="btn btn-secondary btn-lg" onClick={() => setStep(1)}>
-                <ArrowLeft size={16} strokeWidth={ICON_STROKE} /> Back
+                <ArrowLeft size={16} strokeWidth={ICON_STROKE} aria-hidden="true" /> Back
               </button>
-              <button type="submit" className="btn btn-primary btn-lg flex-1" disabled={loading}>
+              <button type="submit" className="btn btn-primary btn-lg flex-1" disabled={loading} aria-busy={loading}>
                 {loading ? <span className="spinner" aria-hidden="true" /> : 'Update password'}
               </button>
             </div>
@@ -161,7 +168,7 @@ export default function ForgotPasswordPage() {
 
         <div className="text-center mt-6">
           <Link to="/login" className="btn btn-ghost btn-sm">
-            <ArrowLeft size={16} strokeWidth={ICON_STROKE} />
+            <ArrowLeft size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
             Back to sign in
           </Link>
         </div>

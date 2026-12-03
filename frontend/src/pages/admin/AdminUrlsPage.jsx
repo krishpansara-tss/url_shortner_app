@@ -6,7 +6,7 @@ import toast from 'react-hot-toast';
 
 const ICON_STROKE = 1.75;
 const URL_STATUSES = ['ACTIVE', 'INACTIVE', 'EXPIRED', 'DISABLED', 'DELETED'];
-const API_BASE = API_BASE_URL;
+const FILTER_OPTIONS = ['ALL', ...URL_STATUSES];
 
 export default function AdminUrlsPage() {
   const [urls, setUrls] = useState([]);
@@ -15,6 +15,7 @@ export default function AdminUrlsPage() {
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
   const [updatingId, setUpdatingId] = useState(null);
 
   const fetchUrls = useCallback(async (p = page) => {
@@ -49,17 +50,35 @@ export default function AdminUrlsPage() {
   };
 
   const q = search.trim().toLowerCase();
-  const filtered = q
-    ? urls.filter((u) => u.shortUrl?.toLowerCase().includes(q) || u.longUrl?.toLowerCase().includes(q))
-    : urls;
+  const filtered = urls.filter((u) => {
+    const matchesStatus = statusFilter === 'ALL' || u.urlStatus === statusFilter;
+    const matchesSearch =
+      !q || u.shortUrl?.toLowerCase().includes(q) || u.longUrl?.toLowerCase().includes(q);
+    return matchesStatus && matchesSearch;
+  });
 
   return (
     <div className="animate-fade">
-      <div className="page-header-row">
-        <div>
-          <h1 className="page-title">Manage URLs</h1>
-          <p className="page-subtitle">Inspect and moderate all shortened links across the platform.</p>
+      <div className="page-header">
+        <h1 className="page-title">Manage URLs</h1>
+        <p className="page-subtitle">Inspect and moderate all shortened links across the platform.</p>
+      </div>
+
+      <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
+        <div className="flex items-center gap-1 flex-wrap" role="group" aria-label="Filter URLs by status">
+          {FILTER_OPTIONS.map((status) => (
+            <button
+              key={status}
+              type="button"
+              className={`btn btn-sm ${statusFilter === status ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setStatusFilter(status)}
+              aria-pressed={statusFilter === status}
+            >
+              {status}
+            </button>
+          ))}
         </div>
+
         <div className="search-bar">
           <Search size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
           <input
@@ -80,7 +99,11 @@ export default function AdminUrlsPage() {
           <EmptyState
             icon={Link2}
             title="No URLs found"
-            description={search ? `No links match "${search}".` : 'No links have been created yet.'}
+            description={
+              search || statusFilter !== 'ALL'
+                ? 'No links on this page match your active filter criteria.'
+                : 'No links have been created yet.'
+            }
           />
         </div>
       ) : (
@@ -104,7 +127,7 @@ export default function AdminUrlsPage() {
                 <tbody>
                   {filtered.map((url) => {
                     const code = url.shortUrl?.split('/').pop();
-                    const redirectHref = `${API_BASE}/api/v1/urls/redirect/${code}`;
+                    const redirectHref = `${API_BASE_URL}/api/v1/urls/redirect/${code}`;
                     return (
                       <tr key={url.urlId}>
                         <td className="tabular-nums text-muted" style={{ fontSize: 'var(--text-12)' }}>

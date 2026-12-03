@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Calendar, Clock, ExternalLink, Eye, Play, RotateCw, Trash2 } from 'lucide-react';
-import { ConfirmDialog, CopyButton, ErrorState, StatusBadge, TableSkeleton } from '../../components/ui';
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { ChartTooltip, ConfirmDialog, CopyButton, ErrorState, StatusBadge, TableSkeleton } from '../../components/ui';
 import api, { API_BASE_URL } from '../../config/api';
 import toast from 'react-hot-toast';
 
 const ICON_STROKE = 1.75;
-const API_BASE = API_BASE_URL;
+const CHART_AXIS_TICK = { fill: '#334155', fontSize: 12, fontWeight: 500 };
 
 export default function UrlDetailPage() {
   const { id } = useParams();
@@ -90,7 +91,7 @@ export default function UrlDetailPage() {
             <h1 className="page-title">Link details</h1>
           </div>
           <button type="button" className="btn btn-secondary" onClick={() => navigate('/urls')}>
-            <ArrowLeft size={16} strokeWidth={ICON_STROKE} /> Back to URLs
+            <ArrowLeft size={16} strokeWidth={ICON_STROKE} aria-hidden="true" /> Back to URLs
           </button>
         </div>
         <ErrorState message={error} onRetry={fetchDetail} />
@@ -101,12 +102,17 @@ export default function UrlDetailPage() {
   if (!url) return null;
 
   const shortCode = url.shortUrl?.split('/').pop();
-  const redirectUrl = `${API_BASE}/api/v1/urls/redirect/${shortCode}`;
+  const redirectUrl = `${API_BASE_URL}/api/v1/urls/redirect/${shortCode}`;
   const isExpired = url.urlStatus === 'EXPIRED' || (url.remainingVisits !== null && url.remainingVisits <= 0);
   const usageRatio =
     url.visitLimit && url.visitLimit > 0
       ? Math.min(100, Math.round(((url.totalVisits || 0) / url.visitLimit) * 100))
       : null;
+
+  const chartData = [
+    { name: 'Used', count: url.totalVisits ?? 0, color: '#2563eb' },
+    { name: 'Remaining', count: url.remainingVisits ?? 0, color: '#10b981' },
+  ];
 
   return (
     <div className="animate-fade">
@@ -116,11 +122,10 @@ export default function UrlDetailPage() {
           <p className="page-subtitle">Redirect target, visit usage, and lifecycle controls.</p>
         </div>
         <button type="button" className="btn btn-secondary" onClick={() => navigate('/urls')}>
-          <ArrowLeft size={16} strokeWidth={ICON_STROKE} /> Back to URLs
+          <ArrowLeft size={16} strokeWidth={ICON_STROKE} aria-hidden="true" /> Back to URLs
         </button>
       </div>
 
-      {/* Primary Summary */}
       <div className="card mb-6">
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div style={{ minWidth: 0, flex: 1 }}>
@@ -135,7 +140,7 @@ export default function UrlDetailPage() {
           <div className="flex items-center gap-2 flex-wrap">
             <CopyButton text={redirectUrl} label="Copy link" variant="button" />
             <a href={redirectUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-sm">
-              <ExternalLink size={14} strokeWidth={ICON_STROKE} /> Open redirect
+              <ExternalLink size={14} strokeWidth={ICON_STROKE} aria-hidden="true" /> Open redirect
             </a>
           </div>
         </div>
@@ -160,7 +165,6 @@ export default function UrlDetailPage() {
         </div>
       </div>
 
-      {/* Analytics + Timeline */}
       <div className="grid-2 mb-6">
         <section className="card" aria-labelledby="analytics-heading">
           <h2 id="analytics-heading" className="section-title mb-4">
@@ -178,6 +182,37 @@ export default function UrlDetailPage() {
               </div>
             </div>
           )}
+
+          <div style={{ width: '100%', height: 132 }} className="mb-4" role="img" aria-label="Visits used versus remaining quota">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartData} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
+                <XAxis
+                  type="number"
+                  allowDecimals={false}
+                  stroke="#cbd5e1"
+                  tick={CHART_AXIS_TICK}
+                  tickLine={false}
+                  axisLine={{ stroke: '#cbd5e1' }}
+                />
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  stroke="#cbd5e1"
+                  tick={CHART_AXIS_TICK}
+                  width={84}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(37, 99, 235, 0.08)' }} />
+                <Bar dataKey="count" name="Visits" radius={[0, 4, 4, 0]} maxBarSize={22}>
+                  {chartData.map((entry) => (
+                    <Cell key={entry.name} fill={entry.color} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
 
           <div>
             <div className="info-row">
@@ -220,9 +255,7 @@ export default function UrlDetailPage() {
               <span className="info-label flex items-center gap-2">
                 <Clock size={14} strokeWidth={ICON_STROKE} aria-hidden="true" /> Expires at
               </span>
-              <span
-                className={`info-value tabular-nums ${dateExpired ? 'text-error' : ''}`}
-              >
+              <span className={`info-value tabular-nums ${dateExpired ? 'text-error' : ''}`}>
                 {url.expiresAt ? new Date(url.expiresAt).toLocaleString() : 'Never'}
               </span>
             </div>
@@ -230,7 +263,6 @@ export default function UrlDetailPage() {
         </section>
       </div>
 
-      {/* Actions */}
       <section className="card" aria-labelledby="actions-heading">
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
@@ -244,16 +276,16 @@ export default function UrlDetailPage() {
           <div className="flex items-center gap-2 flex-wrap">
             {isExpired && (
               <button type="button" className="btn btn-primary" onClick={handleRenew}>
-                <RotateCw size={16} strokeWidth={ICON_STROKE} /> Renew visits
+                <RotateCw size={16} strokeWidth={ICON_STROKE} aria-hidden="true" /> Renew visits
               </button>
             )}
             {url.urlStatus === 'INACTIVE' && (
               <button type="button" className="btn btn-success" onClick={handleActivate}>
-                <Play size={16} strokeWidth={ICON_STROKE} /> Activate URL
+                <Play size={16} strokeWidth={ICON_STROKE} aria-hidden="true" /> Activate URL
               </button>
             )}
             <button type="button" className="btn btn-danger" onClick={() => setConfirmOpen(true)}>
-              <Trash2 size={16} strokeWidth={ICON_STROKE} /> Delete URL
+              <Trash2 size={16} strokeWidth={ICON_STROKE} aria-hidden="true" /> Delete URL
             </button>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -6,13 +6,10 @@ import {
   ChevronRight,
   Copy,
   Link2,
-  Moon,
   RefreshCw,
-  Sun,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { useTheme } from '../../context/ThemeContext';
 
 const ICON_STROKE = 1.75;
 
@@ -85,7 +82,11 @@ export function CopyButton({ text, label = 'Copy short link', variant = 'icon' }
   if (variant === 'button') {
     return (
       <button type="button" className="btn btn-secondary btn-sm" onClick={handleCopy}>
-        {copied ? <Check size={16} strokeWidth={ICON_STROKE} /> : <Copy size={16} strokeWidth={ICON_STROKE} />}
+        {copied ? (
+          <Check size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
+        ) : (
+          <Copy size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
+        )}
         {copied ? 'Copied' : label}
       </button>
     );
@@ -100,28 +101,86 @@ export function CopyButton({ text, label = 'Copy short link', variant = 'icon' }
       aria-label={copied ? 'Copied to clipboard' : label}
     >
       {copied ? (
-        <Check size={16} strokeWidth={ICON_STROKE} className="text-success" />
+        <Check size={16} strokeWidth={ICON_STROKE} className="text-success" aria-hidden="true" />
       ) : (
-        <Copy size={16} strokeWidth={ICON_STROKE} />
+        <Copy size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
       )}
     </button>
   );
 }
 
-export function ThemeToggle() {
-  const { theme, toggleTheme } = useTheme();
-  const isDark = theme === 'dark';
+/** High-contrast custom tooltip for Recharts bar visualizations. */
+export function ChartTooltip({ active, payload, label, labelPrefix = '' }) {
+  if (!active || !payload?.length) return null;
+  const heading = label ?? payload[0]?.name ?? '';
+  return (
+    <div className="chart-tooltip">
+      {heading !== '' && (
+        <div className="chart-tooltip-title">
+          {labelPrefix}
+          {heading}
+        </div>
+      )}
+      {payload.map((entry, idx) => {
+        const swatch = entry.payload?.color || entry.fill || entry.color || 'var(--color-accent)';
+        const displayName = entry.name === 'count' ? 'Count' : entry.name;
+        return (
+          <div key={`${entry.dataKey || displayName}-${idx}`} className="chart-tooltip-row">
+            <span className="chart-tooltip-name">
+              <span className="chart-legend-dot" style={{ backgroundColor: swatch }} aria-hidden="true" />
+              {displayName}
+            </span>
+            <strong className="chart-tooltip-value tabular-nums">
+              {typeof entry.value === 'number' ? entry.value.toLocaleString() : entry.value}
+            </strong>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function PasswordStrength({ password }) {
+  if (!password) return null;
+
+  let score = 0;
+  if (password.length >= 6) score += 1;
+  if (password.length >= 10) score += 1;
+  if (/[A-Z]/.test(password) && /[0-9]/.test(password)) score += 1;
+  if (/[^A-Za-z0-9]/.test(password)) score += 1;
+
+  const labels = ['Too short', 'Weak', 'Fair', 'Strong', 'Very strong'];
+  const colors = [
+    'var(--color-error-solid)',
+    'var(--color-error-solid)',
+    'var(--color-warning-solid)',
+    'var(--color-success-solid)',
+    'var(--color-success-solid)',
+  ];
+  const textColors = [
+    'var(--color-error)',
+    'var(--color-error)',
+    'var(--color-warning)',
+    'var(--color-success)',
+    'var(--color-success)',
+  ];
+  const barColor = colors[score];
 
   return (
-    <button
-      type="button"
-      className="btn btn-ghost btn-icon-sm"
-      onClick={toggleTheme}
-      title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-      aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-    >
-      {isDark ? <Sun size={16} strokeWidth={ICON_STROKE} /> : <Moon size={16} strokeWidth={ICON_STROKE} />}
-    </button>
+    <div className="mt-2" aria-live="polite">
+      <div className="strength-bars" aria-hidden="true">
+        {[1, 2, 3, 4].map((level) => (
+          <div
+            key={level}
+            className="strength-bar"
+            style={{ backgroundColor: score >= level ? barColor : 'var(--color-border)' }}
+          />
+        ))}
+      </div>
+      <div className="form-hint mt-2" style={{ color: textColors[score], fontWeight: 500 }}>
+        Strength: {labels[score]}
+      </div>
+    </div>
   );
 }
 
@@ -140,7 +199,7 @@ export function EmptyState({ icon: Icon = Link2, title, description, action }) {
 
 export function ErrorState({ title = 'Unable to load data', message, onRetry }) {
   return (
-    <div className="card">
+    <div className="card" role="alert">
       <div className="empty-state">
         <div className="empty-state-icon" style={{ color: 'var(--color-error)' }} aria-hidden="true">
           <AlertTriangle size={20} strokeWidth={ICON_STROKE} />
@@ -149,7 +208,7 @@ export function ErrorState({ title = 'Unable to load data', message, onRetry }) 
         <p className="empty-state-desc">{message || 'An unexpected error occurred while fetching data.'}</p>
         {onRetry && (
           <button type="button" className="btn btn-secondary" onClick={onRetry}>
-            <RefreshCw size={16} strokeWidth={ICON_STROKE} /> Try again
+            <RefreshCw size={16} strokeWidth={ICON_STROKE} aria-hidden="true" /> Try again
           </button>
         )}
       </div>
@@ -157,14 +216,65 @@ export function ErrorState({ title = 'Unable to load data', message, onRetry }) 
   );
 }
 
-export function Modal({ open, onClose, title, children, maxWidth = 440 }) {
+export function Modal({ open, onClose, title, children, maxWidth = 440, roleType = 'dialog' }) {
+  const modalRef = useRef(null);
+  const titleId = useId();
+
   useEffect(() => {
     if (!open) return;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
+
+    const previousActive = document.activeElement;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const getFocusable = () => {
+      if (!modalRef.current) return [];
+      return Array.from(
+        modalRef.current.querySelectorAll(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      );
     };
+
+    const focusTimer = window.setTimeout(() => {
+      const focusables = getFocusable();
+      if (focusables.length > 0) {
+        focusables[0].focus();
+      } else {
+        modalRef.current?.focus();
+      }
+    }, 0);
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const focusables = getFocusable();
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = prevOverflow;
+      if (previousActive && typeof previousActive.focus === 'function') {
+        previousActive.focus();
+      }
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -172,23 +282,25 @@ export function Modal({ open, onClose, title, children, maxWidth = 440 }) {
   return (
     <div
       className="modal-overlay"
-      role="dialog"
+      role={roleType}
       aria-modal="true"
-      aria-label={title}
+      aria-labelledby={titleId}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="modal" style={{ maxWidth }}>
+      <div className="modal" ref={modalRef} tabIndex={-1} style={{ maxWidth }}>
         <div className="modal-header">
-          <h2 className="modal-title">{title}</h2>
+          <h2 id={titleId} className="modal-title">
+            {title}
+          </h2>
           <button
             type="button"
             className="btn btn-ghost btn-icon-sm"
             onClick={onClose}
             aria-label="Close dialog"
           >
-            <X size={16} strokeWidth={ICON_STROKE} />
+            <X size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
           </button>
         </div>
         {children}
@@ -208,11 +320,25 @@ export function ConfirmDialog({
   loading = false,
 }) {
   return (
-    <Modal open={open} onClose={loading ? () => {} : onClose} title={title} maxWidth={400}>
-      <p style={{ fontSize: 'var(--text-14)', color: 'var(--color-secondary)', marginBottom: 'var(--space-6)', lineHeight: 1.55 }}>
+    <Modal
+      open={open}
+      onClose={loading ? () => {} : onClose}
+      title={title}
+      maxWidth={410}
+      roleType="alertdialog"
+    >
+      <p
+        className="text-pretty"
+        style={{
+          fontSize: 'var(--text-14)',
+          color: 'var(--color-secondary)',
+          marginBottom: 'var(--space-6)',
+          lineHeight: 1.55,
+        }}
+      >
         {description}
       </p>
-      <div className="flex gap-2 justify-between" style={{ justifyContent: 'flex-end' }}>
+      <div className="flex gap-2" style={{ justifyContent: 'flex-end' }}>
         <button type="button" className="btn btn-secondary" onClick={onClose} disabled={loading}>
           Cancel
         </button>
@@ -221,6 +347,7 @@ export function ConfirmDialog({
           className={`btn ${destructive ? 'btn-danger-solid' : 'btn-primary'}`}
           onClick={onConfirm}
           disabled={loading}
+          aria-busy={loading}
         >
           {loading ? <span className="spinner" aria-hidden="true" /> : confirmLabel}
         </button>
@@ -238,7 +365,7 @@ export function Pagination({ page, totalPages, onPageChange }) {
 
   return (
     <nav className="pagination" aria-label="Pagination">
-      <span style={{ fontSize: 'var(--text-12)', color: 'var(--color-muted)' }}>
+      <span className="tabular-nums" style={{ fontSize: 'var(--text-12)', color: 'var(--color-muted)' }}>
         Page {page + 1} of {totalPages}
       </span>
       <div className="pagination-controls">
@@ -249,14 +376,14 @@ export function Pagination({ page, totalPages, onPageChange }) {
           disabled={page === 0}
           aria-label="Previous page"
         >
-          <ChevronLeft size={16} strokeWidth={ICON_STROKE} />
+          <ChevronLeft size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
           Prev
         </button>
         {pages.map((p) => (
           <button
             key={p}
             type="button"
-            className={`pagination-btn ${p === page ? 'active' : ''}`}
+            className={`pagination-btn tabular-nums ${p === page ? 'active' : ''}`}
             onClick={() => onPageChange(p)}
             aria-current={p === page ? 'page' : undefined}
           >
@@ -271,7 +398,7 @@ export function Pagination({ page, totalPages, onPageChange }) {
           aria-label="Next page"
         >
           Next
-          <ChevronRight size={16} strokeWidth={ICON_STROKE} />
+          <ChevronRight size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
         </button>
       </div>
     </nav>

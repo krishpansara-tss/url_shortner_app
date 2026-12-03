@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { ArrowLeft, MailCheck } from 'lucide-react';
-import { BrandMark, ThemeToggle } from '../../components/ui';
+import { BrandMark } from '../../components/ui';
 import api from '../../config/api';
 import toast from 'react-hot-toast';
 
@@ -83,17 +83,19 @@ export default function VerifyEmailPage() {
 
   return (
     <div className="auth-page">
-      <div className="auth-topbar">
+      <header className="auth-topbar">
         <Link to="/" className="brand-link">
           <BrandMark />
           <span>LinkSnap</span>
         </Link>
-        <ThemeToggle />
-      </div>
+        <Link to="/login" className="btn btn-ghost btn-sm">
+          Sign in
+        </Link>
+      </header>
 
       <main className="auth-card">
         <div className="auth-header">
-          <div className="mb-4 text-accent">
+          <div className="mb-4 text-accent" aria-hidden="true">
             <MailCheck size={24} strokeWidth={ICON_STROKE} />
           </div>
           <h1 className="auth-title">Verify email</h1>
@@ -126,8 +128,10 @@ export default function VerifyEmailPage() {
           )}
 
           <div className="form-group">
-            <span className="form-label">Verification code</span>
-            <div className="otp-input-group" onPaste={handlePaste} role="group" aria-label="6-digit verification code">
+            <span className="form-label" id="otp-group-label">
+              Verification code
+            </span>
+            <div className="otp-input-group" onPaste={handlePaste} role="group" aria-labelledby="otp-group-label">
               {otp.map((digit, i) => (
                 <input
                   key={i}
@@ -152,12 +156,17 @@ export default function VerifyEmailPage() {
             type="submit"
             className="btn btn-primary btn-full btn-lg mt-2"
             disabled={loading || otp.join('').length < 6}
+            aria-busy={loading}
           >
             {loading ? <span className="spinner" aria-hidden="true" /> : 'Verify email'}
           </button>
         </form>
 
-        <div className="text-center mt-6" style={{ fontSize: 'var(--text-14)', color: 'var(--color-muted)' }}>
+        <div
+          className="text-center mt-6"
+          aria-live="polite"
+          style={{ fontSize: 'var(--text-14)', color: 'var(--color-muted)' }}
+        >
           Did not receive the code?{' '}
           {countdown > 0 ? (
             <span className="tabular-nums">Resend in {countdown}s</span>
@@ -176,7 +185,7 @@ export default function VerifyEmailPage() {
 
         <div className="text-center mt-4">
           <Link to="/login" className="btn btn-ghost btn-sm">
-            <ArrowLeft size={16} strokeWidth={ICON_STROKE} />
+            <ArrowLeft size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
             Back to sign in
           </Link>
         </div>

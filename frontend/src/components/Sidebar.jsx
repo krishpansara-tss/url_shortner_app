@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   CreditCard,
@@ -11,7 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { BrandMark, ThemeToggle } from './ui';
+import { BrandMark } from './ui';
 import toast from 'react-hot-toast';
 
 const ICON_STROKE = 1.75;
@@ -35,6 +36,15 @@ const adminNavItems = [
 export default function Sidebar({ open = false, onClose }) {
   const { user, logout, isAdmin } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && onClose) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
 
   const handleLogout = async () => {
     await logout();
@@ -63,17 +73,14 @@ export default function Sidebar({ open = false, onClose }) {
             <BrandMark />
             <span>LinkSnap</span>
           </NavLink>
-          <div className="flex items-center gap-1">
-            <ThemeToggle />
-            <button
-              type="button"
-              className="btn btn-ghost btn-icon-sm sidebar-close-btn"
-              onClick={onClose}
-              aria-label="Close navigation menu"
-            >
-              <X size={16} strokeWidth={ICON_STROKE} />
-            </button>
-          </div>
+          <button
+            type="button"
+            className="btn btn-ghost btn-icon-sm sidebar-close-btn"
+            onClick={onClose}
+            aria-label="Close navigation menu"
+          >
+            <X size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
+          </button>
         </div>
 
         <nav className="sidebar-nav" aria-label="Main navigation">
@@ -89,7 +96,7 @@ export default function Sidebar({ open = false, onClose }) {
                     onClick={handleLinkClick}
                     className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
                   >
-                    <Icon size={16} strokeWidth={ICON_STROKE} />
+                    <Icon size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
                     <span>{label}</span>
                   </NavLink>
                 ))}
@@ -108,7 +115,7 @@ export default function Sidebar({ open = false, onClose }) {
                   onClick={handleLinkClick}
                   className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
                 >
-                  <Icon size={16} strokeWidth={ICON_STROKE} />
+                  <Icon size={16} strokeWidth={ICON_STROKE} aria-hidden="true" />
                   <span>{label}</span>
                 </NavLink>
               ))}
@@ -131,7 +138,7 @@ export default function Sidebar({ open = false, onClose }) {
             </div>
           </div>
           <button type="button" className="btn btn-secondary btn-sm btn-full" onClick={handleLogout}>
-            <LogOut size={14} strokeWidth={ICON_STROKE} />
+            <LogOut size={14} strokeWidth={ICON_STROKE} aria-hidden="true" />
             Sign out
           </button>
         </div>

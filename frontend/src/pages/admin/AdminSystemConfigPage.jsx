@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Layers, Link2, RotateCw, Save, Users, IndianRupee } from 'lucide-react';
+import { IndianRupee, Layers, Link2, RotateCcw, RotateCw, Save, Users } from 'lucide-react';
 import { ErrorState, TableSkeleton } from '../../components/ui';
 import api from '../../config/api';
 import toast from 'react-hot-toast';
@@ -64,19 +64,23 @@ export default function AdminSystemConfigPage() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const syncForm = (data) => {
+    setForm({
+      maxVisitsPerFreeUrl: data.maxVisitsPerFreeUrl ?? '',
+      renewalFee: data.renewalFee ?? '',
+      renewalVisitsGranted: data.renewalVisitsGranted ?? '',
+      freeUrlQuotaPerUser: data.freeUrlQuotaPerUser ?? '',
+      pricePerAdditionalSlot: data.pricePerAdditionalSlot ?? '',
+    });
+  };
+
   const fetchConfig = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
       const res = await api.get('/api/v1/admin/system-config');
       setConfig(res.data);
-      setForm({
-        maxVisitsPerFreeUrl: res.data.maxVisitsPerFreeUrl ?? '',
-        renewalFee: res.data.renewalFee ?? '',
-        renewalVisitsGranted: res.data.renewalVisitsGranted ?? '',
-        freeUrlQuotaPerUser: res.data.freeUrlQuotaPerUser ?? '',
-        pricePerAdditionalSlot: res.data.pricePerAdditionalSlot ?? '',
-      });
+      syncForm(res.data);
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to load system configuration.');
     } finally {
@@ -101,6 +105,7 @@ export default function AdminSystemConfigPage() {
       };
       const res = await api.put('/api/v1/admin/system-config', payload);
       setConfig(res.data);
+      syncForm(res.data);
       toast.success('System configuration saved');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Unable to update system configuration');
@@ -109,11 +114,24 @@ export default function AdminSystemConfigPage() {
     }
   };
 
+  const isDirty = Boolean(
+    config &&
+      FIELDS.some((f) => String(form[f.key]) !== String(config[f.key] ?? ''))
+  );
+
   return (
     <div className="animate-fade">
-      <div className="page-header">
-        <h1 className="page-title">System configuration</h1>
-        <p className="page-subtitle">Set global visit caps, starter quotas, and billing rates.</p>
+      <div className="page-header-row">
+        <div>
+          <h1 className="page-title">System configuration</h1>
+          <p className="page-subtitle">Set global visit caps, starter quotas, and billing rates.</p>
+        </div>
+        {isDirty && (
+          <span className="badge badge-pending">
+            <span className="badge-dot" aria-hidden="true" />
+            Unsaved changes
+          </span>
+        )}
       </div>
 
       {error ? (
@@ -144,22 +162,36 @@ export default function AdminSystemConfigPage() {
                       min="0"
                       value={form[key]}
                       onChange={(e) => setForm((p) => ({ ...p, [key]: e.target.value }))}
+                      aria-describedby={`cfg-hint-${key}`}
                       required
                     />
                   </div>
-                  <p className="form-hint">{desc}</p>
+                  <p id={`cfg-hint-${key}`} className="form-hint">
+                    {desc}
+                  </p>
                 </div>
               ))}
 
-              <button type="submit" className="btn btn-primary btn-lg mt-2" disabled={saving}>
-                {saving ? (
-                  <span className="spinner" aria-hidden="true" />
-                ) : (
-                  <>
-                    <Save size={16} strokeWidth={ICON_STROKE} /> Save configuration
-                  </>
+              <div className="flex items-center gap-2 mt-2">
+                <button type="submit" className="btn btn-primary btn-lg" disabled={saving} aria-busy={saving}>
+                  {saving ? (
+                    <span className="spinner" aria-hidden="true" />
+                  ) : (
+                    <>
+                      <Save size={16} strokeWidth={ICON_STROKE} aria-hidden="true" /> Save configuration
+                    </>
+                  )}
+                </button>
+                {isDirty && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-lg"
+                    onClick={() => syncForm(config)}
+                  >
+                    <RotateCcw size={16} strokeWidth={ICON_STROKE} aria-hidden="true" /> Reset
+                  </button>
                 )}
-              </button>
+              </div>
             </form>
           </section>
 
